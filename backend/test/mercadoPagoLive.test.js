@@ -55,6 +55,21 @@ function response() {
   };
 }
 
+test('consulta los mínimos de la cuenta y rechaza tarifas sin acceso a tarjetas', async t => {
+  mockEnv(t);
+  t.mock.method(global, 'fetch', async url => {
+    assert.equal(url, 'https://api.mercadopago.com/v1/payment_methods');
+    return Response.json([
+      { name: 'Visa', status: 'active', payment_type_id: 'credit_card', min_allowed_amount: 1 },
+      { name: 'Saldo', status: 'active', payment_type_id: 'account_money', min_allowed_amount: 0.01 },
+      { name: 'Inactiva', status: 'deactive', payment_type_id: 'debit_card', min_allowed_amount: 0.5 },
+    ]);
+  });
+  assert.deepEqual(await live.cardMethods(), [{ name: 'Visa', minimum: 1 }]);
+  await assert.rejects(live.validateCardAmount(50), /mínima.*1.00/);
+  await live.validateCardAmount(100);
+});
+
 test('el cobro real queda deshabilitado y no admite proveedores de prueba simultáneos', t => {
   mockEnv(t);
   process.env.MERCADOPAGO_LIVE_ENABLED = 'false';

@@ -95,6 +95,9 @@ export default function Booking() {
     e.preventDefault();
     if (!item || (piloto && !pilotEnabled)) return;
     const errs = validateForm(form);
+    if (piloto && pilotCards.length && serviceFee < Math.min(...pilotCards.map(card => card.minimum))) {
+      errs.submit = `La tarifa mínima para pagar con tarjeta es S/ ${Math.min(...pilotCards.map(card => card.minimum)).toFixed(2)}.`;
+    }
     if (!realCheckout && izipayTestEnabled && (!form.street.trim() || !form.postalCode.trim() || !form.city.trim() || !form.state.trim() || !form.country.trim() || !form.document.trim())) errs.submit = 'Completa los datos de facturación para la prueba de Izipay.';
     if (Object.keys(errs).length > 0) {
       setErrors(errs);

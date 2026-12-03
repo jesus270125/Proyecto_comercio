@@ -83,6 +83,7 @@ async function create(req, res, next) {
       return res.status(400).json({ error: 'Selecciona una fecha de llegada vigente.' });
     }
     if ((mpConfig || live) && depositCents <= 0) return res.status(400).json({ error: 'La tarifa debe ser mayor a cero.' });
+    if (live) await mercadoPagoLive.validateCardAmount(depositCents);
     if (iziConfig && (!izipay.validBilling(req.body.izipayBilling) || guestNombre.trim().length < 2 || guestNombre.length > 50 || guestApellido.trim().length < 2 || guestApellido.length > 50 || guestEmail.length > 50 || !/^\d{7,15}$/.test(guestTelefono))) return res.status(400).json({ error: 'Revisa los datos de facturación para Izipay; el teléfono debe contener de 7 a 15 dígitos.' });
     if (iziConfig && depositCents <= 100) return res.status(400).json({ error: 'La tarifa debe ser mayor a S/ 1.00 para Izipay.' });
     if (testConfig && (depositCents < 600 || depositCents > 50000)) {

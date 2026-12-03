@@ -26,6 +26,16 @@ async function cardMethods() {
   }));
 }
 
+async function validateCardAmount(amountCents) {
+  const cards = await cardMethods();
+  const minimums = cards.map(card => Math.round(card.minimum * 100)).filter(Number.isSafeInteger);
+  if (!minimums.length) throw fail('Mercado Pago no informó tarjetas disponibles. Inténtalo más tarde.', 503);
+  const minimum = Math.min(...minimums);
+  if (amountCents < minimum) {
+    throw fail(`La tarifa mínima para pagar con tarjeta es S/ ${(minimum / 100).toFixed(2)}. Revisa el importe de la reserva.`, 400);
+  }
+}
+
 function configured() {
   return process.env.MERCADOPAGO_LIVE_ENABLED === 'true' || Boolean(process.env.MERCADOPAGO_LIVE_ACCESS_TOKEN);
 }
@@ -295,4 +305,4 @@ async function adminAction(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { hasPaymentTable, migratePaymentTable, config, isPilotAdmin, createOrder, verifySeller, verifyOrder, orderBody, publicPayment, purchaserPayment, webhook, adminAction, cardMethods };
+module.exports = { hasPaymentTable, migratePaymentTable, config, isPilotAdmin, createOrder, verifySeller, verifyOrder, orderBody, publicPayment, purchaserPayment, webhook, adminAction, cardMethods, validateCardAmount };
