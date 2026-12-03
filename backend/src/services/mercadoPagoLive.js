@@ -11,6 +11,21 @@ const pending = new Set(['CREANDO', 'PENDIENTE', 'EN_PROCESO']);
 const reversed = new Set(['REEMBOLSO_PARCIAL', 'REEMBOLSADA', 'CONTRACARGO']);
 const fail = (message, status = 502) => Object.assign(new Error(message), { status });
 
+async function cardMethods() {
+  const settings = config();
+  if (!settings) return [];
+  const response = await fetch('https://api.mercadopago.com/v1/payment_methods', {
+    headers: { Authorization: `Bearer ${settings.token}` },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw fail('No se pudieron consultar los medios de pago de Mercado Pago.');
+  const methods = await response.json();
+  return methods.filter(method => method.status === 'active' &&
+    ['credit_card', 'debit_card'].includes(method.payment_type_id)).map(method => ({
+    name: method.name, minimum: Number(method.min_allowed_amount),
+  }));
+}
+
 function configured() {
   return process.env.MERCADOPAGO_LIVE_ENABLED === 'true' || Boolean(process.env.MERCADOPAGO_LIVE_ACCESS_TOKEN);
 }
@@ -280,4 +295,4 @@ async function adminAction(req, res, next) {
   } catch (err) { next(err); }
 }
 
-module.exports = { hasPaymentTable, migratePaymentTable, config, isPilotAdmin, createOrder, verifySeller, verifyOrder, orderBody, publicPayment, purchaserPayment, webhook, adminAction };
+module.exports = { hasPaymentTable, migratePaymentTable, config, isPilotAdmin, createOrder, verifySeller, verifyOrder, orderBody, publicPayment, purchaserPayment, webhook, adminAction, cardMethods };

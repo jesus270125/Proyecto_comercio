@@ -22,6 +22,7 @@ export default function Booking() {
   const [mercadoPagoTestEnabled, setMercadoPagoTestEnabled] = useState(false);
   const [mercadoPagoEnabled, setMercadoPagoEnabled] = useState(false);
   const [pilotEnabled, setPilotEnabled] = useState(false);
+  const [pilotCards, setPilotCards] = useState([]);
   const [mercadoPagoTestDocument, setMercadoPagoTestDocument] = useState(false);
 
   useEffect(() => {
@@ -43,7 +44,12 @@ export default function Booking() {
     if (!piloto) return;
     let active = true;
     reservationsService.getMercadoPagoPilot()
-      .then(result => { if (active) setPilotEnabled(result.enabled === true); })
+      .then(result => {
+        if (active) {
+          setPilotEnabled(result.enabled === true);
+          setPilotCards(result.cards || []);
+        }
+      })
       .catch(() => { if (active) setPilotEnabled(false); });
     return () => { active = false; };
   }, [piloto]);
@@ -245,6 +251,9 @@ export default function Booking() {
               </div>
             </section>
 
+            {piloto && pilotCards.length > 0 && (
+              <p>Importes mínimos para tarjetas según Mercado Pago: {pilotCards.map(card => `${card.name} S/ ${card.minimum.toFixed(2)}`).join(', ')}.</p>
+            )}
             {!realCheckout && !piloto && mercadoPagoTestEnabled && (
               <section className="booking-section" aria-labelledby="mp-test-data">
                 <h2 className="booking-section__title" id="mp-test-data">Datos de pago de prueba</h2>

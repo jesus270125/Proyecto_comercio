@@ -47,7 +47,8 @@ router.get('/mercadopago/piloto', optionalAuth, async (req, res, next) => {
   try {
     if (!mercadoPagoLive.isPilotAdmin(req.user)) return res.sendStatus(404);
     const enabled = Boolean(mercadoPagoLive.config()) && await mercadoPagoLive.hasPaymentTable();
-    return res.set('Cache-Control', 'no-store').json({ enabled });
+    const cards = enabled ? await mercadoPagoLive.cardMethods() : [];
+    return res.set('Cache-Control', 'no-store').json({ enabled, cards });
   } catch (err) { next(err); }
 });
 router.post('/mercadopago/webhook', mercadoPagoLive.webhook);
