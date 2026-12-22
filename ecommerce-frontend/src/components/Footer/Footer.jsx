@@ -51,7 +51,7 @@ export default function Footer() {
 
         {/* Navigation */}
         <div className="footer__col">
-          <h4 className="footer__heading">Explorar</h4>
+          <h2 className="footer__heading">Explorar</h2>
           <ul className="footer__links">
             <li><Link to="/experiencias">Experiencias</Link></li>
             <li><Link to="/hospedajes">Hospedajes</Link></li>
@@ -61,7 +61,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__col">
-          <h4 className="footer__heading">Destinos</h4>
+          <h2 className="footer__heading">Destinos</h2>
           <ul className="footer__links">
             <li><Link to="/destinos">Abancay</Link></li>
             <li><Link to="/destinos">Andahuaylas</Link></li>
@@ -72,7 +72,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__col">
-          <h4 className="footer__heading">Información</h4>
+          <h2 className="footer__heading">Información</h2>
           <ul className="footer__links">
             <li><a href="#">¿Cómo funciona?</a></li>
             <li><a href="#">Guías locales</a></li>

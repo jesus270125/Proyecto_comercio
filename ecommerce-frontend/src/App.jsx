@@ -1,19 +1,19 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar/Navbar';
 import Footer from './components/Footer/Footer';
 import BackendStatus from './components/BackendStatus/BackendStatus';
 import Home from './pages/Home/Home';
-import Experiences from './pages/Experiences/Experiences';
-import ExperienceDetail from './pages/ExperienceDetail/ExperienceDetail';
-import Accommodations from './pages/Accommodations/Accommodations';
-import AccommodationDetail from './pages/AccommodationDetail/AccommodationDetail';
-import Destinations from './pages/Destinations/Destinations';
-import Booking from './pages/Booking/Booking';
-import BookingConfirmation from './pages/BookingConfirmation/BookingConfirmation';
-import MercadoPagoReturn from './pages/BookingConfirmation/MercadoPagoPayment';
-import AdminLayout from './pages/Admin/AdminLayout';
+const Experiences = lazy(() => import('./pages/Experiences/Experiences'));
+const ExperienceDetail = lazy(() => import('./pages/ExperienceDetail/ExperienceDetail'));
+const Accommodations = lazy(() => import('./pages/Accommodations/Accommodations'));
+const AccommodationDetail = lazy(() => import('./pages/AccommodationDetail/AccommodationDetail'));
+const Destinations = lazy(() => import('./pages/Destinations/Destinations'));
+const Booking = lazy(() => import('./pages/Booking/Booking'));
+const BookingConfirmation = lazy(() => import('./pages/BookingConfirmation/BookingConfirmation'));
+const MercadoPagoReturn = lazy(() => import('./pages/BookingConfirmation/MercadoPagoPayment'));
+const AdminLayout = lazy(() => import('./pages/Admin/AdminLayout'));
 import './App.css';
 
 /* Scroll to top on route change */
@@ -74,7 +74,9 @@ function App() {
   return (
     <BrowserRouter>
       <BackendStatus />
-      <AppRoutes />
+      <Suspense fallback={<div className="container" role="status" style={{ paddingTop: '8rem', minHeight: '60vh' }}>Cargando…</div>}>
+        <AppRoutes />
+      </Suspense>
     </BrowserRouter>
   );
 }

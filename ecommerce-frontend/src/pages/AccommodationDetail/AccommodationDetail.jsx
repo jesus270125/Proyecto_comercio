@@ -2,6 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { accommodationsService, experiencesService } from '../../services/api';
 import ExperienceCard from '../../components/ExperienceCard/ExperienceCard';
+import '../ExperienceDetail/ExperienceDetail.css';
 import './AccommodationDetail.css';
 
 function StarRating({ rating }) {

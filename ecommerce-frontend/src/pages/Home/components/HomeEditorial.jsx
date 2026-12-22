@@ -12,6 +12,10 @@ export default function HomeEditorial() {
               src="https://images.unsplash.com/photo-1448375240586-882707db888b?w=900&q=80"
               alt="Bosque de intiyoc en el Santuario Nacional de Ampay"
               className="editorial__img"
+              loading="lazy"
+              decoding="async"
+              width="900"
+              height="600"
             />
             <div className="editorial__img-badge">
               <span className="editorial__img-badge-num">2,377</span>

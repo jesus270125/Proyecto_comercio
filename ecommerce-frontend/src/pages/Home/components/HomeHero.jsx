@@ -7,7 +7,12 @@ export default function HomeHero() {
     <section className="hero" aria-label="Portada principal">
       <div className="hero__bg">
         <img
-          src="/images/choquequirao_limpia_fullhd.jpg"
+          src="/images/choquequirao-1280.webp"
+          srcSet="/images/choquequirao-768.webp 768w, /images/choquequirao-1280.webp 1280w, /images/choquequirao-1920.webp 1920w"
+          sizes="100vw"
+          width="1920"
+          height="1080"
+          fetchPriority="high"
           alt="Ciudadela de Choquequirao entre las montañas de Apurímac"
           className="hero__img"
         />

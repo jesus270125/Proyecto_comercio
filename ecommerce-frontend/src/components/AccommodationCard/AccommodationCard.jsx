@@ -16,7 +16,7 @@ const typeIcons = {
 
 function StarRating({ rating }) {
   return (
-    <span className="stars" aria-label={`${rating} de 5 estrellas`}>
+    <span className="stars" role="img" aria-label={`${rating} de 5 estrellas`}>
       {[1,2,3,4,5].map(i => (
         <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.round(rating) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -33,7 +33,12 @@ export default function AccommodationCard({ accommodation }) {
   return (
     <article className="acc-card card">
       <div className="card-img-wrap">
-        <img src={image} alt={name} className="card-img" loading="lazy" referrerPolicy="no-referrer" />
+        <img src={image}
+          srcSet={image?.startsWith('/images/apurimac/') ? `${image.replace('.webp', '-card.webp')} 480w, ${image} 960w` : undefined}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          decoding="async"
+          width="960"
+          height="720" alt={name} className="card-img" loading="lazy" referrerPolicy="no-referrer" />
         <span className="acc-card__type badge badge-white">
           <IconComp size={13} strokeWidth={2} aria-hidden="true" /> {type}
         </span>

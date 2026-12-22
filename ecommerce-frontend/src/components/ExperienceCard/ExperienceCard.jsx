@@ -3,7 +3,7 @@ import { photoCaption } from '../../data/photoCaptions';
 import './ExperienceCard.css';
 
 const categoryColors = {
-  Aventura:    { bg: '#fff4e6', text: '#c05c00' },
+  Aventura:    { bg: '#fff4e6', text: '#994800' },
   Cultura:     { bg: '#eef5e6', text: '#3d6b1f' },
   Naturaleza:  { bg: '#e6f4f0', text: '#1a6b55' },
   Vivencial:   { bg: '#f0e6ff', text: '#5a2d91' },
@@ -12,7 +12,7 @@ const categoryColors = {
 
 function StarRating({ rating }) {
   return (
-    <span className="stars" aria-label={`${rating} de 5 estrellas`}>
+    <span className="stars" role="img" aria-label={`${rating} de 5 estrellas`}>
       {[1,2,3,4,5].map(i => (
         <svg key={i} width="12" height="12" viewBox="0 0 24 24" fill={i <= Math.round(rating) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -32,6 +32,11 @@ export default function ExperienceCard({ experience }) {
       <div className="card-img-wrap">
         <img
           src={image}
+          srcSet={image?.startsWith('/images/apurimac/') ? `${image.replace('.webp', '-card.webp')} 480w, ${image} 960w` : undefined}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          decoding="async"
+          width="960"
+          height="720"
           alt={photoCaption(image) || name}
           className="card-img"
           loading="lazy"
