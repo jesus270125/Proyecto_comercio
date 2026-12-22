@@ -2,7 +2,7 @@
 // Rutas de administración — requieren JWT + rol ADMIN
 const router = require('express').Router();
 const { authenticate, requireAdmin } = require('../middleware/auth');
-const { validateResource } = require('../middleware/validate');
+const { validateResource, validateQuery, searchText, reservationState } = require('../middleware/validate');
 const dest  = require('../controllers/destinationsController');
 const exp   = require('../controllers/experiencesController');
 const acc   = require('../controllers/accommodationsController');
@@ -16,7 +16,7 @@ const { randomUUID } = require('crypto');
 // Todas las rutas admin requieren autenticación y rol ADMIN
 router.use(authenticate, requireAdmin);
 router.param('id', (req, res, next, id) => {
-  if (!/^\d+$/.test(id) || !Number.isSafeInteger(Number(id)) || Number(id) < 1) return res.status(400).json({ error: 'Identificador inválido.' });
+  if (!/^\d+$/.test(id) || !Number.isInteger(Number(id)) || Number(id) < 1 || Number(id) > 2147483647) return res.status(400).json({ error: 'Identificador inválido.' });
   next();
 });
 
@@ -56,7 +56,7 @@ router.delete('/accommodations/:id', acc.adminDelete);
 router.patch ('/accommodations/:id/publish', acc.adminTogglePublish);
 
 // ── Reservas ─────────────────────────────────────────────
-router.get   ('/reservations',                  res_.adminList);
+router.get   ('/reservations', validateQuery({ estado: reservationState, q: searchText }), res_.adminList);
 router.get   ('/reservations/:id',              res_.adminDetail);
 router.patch ('/reservations/:id/estado',       res_.adminUpdateEstado);
 router.patch ('/reservations/:id/izipay',       res_.adminUpdateIzipay);

@@ -96,6 +96,7 @@ export const authService = {
   logout() {
     localStorage.removeItem('apu_token');
     localStorage.removeItem('apu_user');
+    localStorage.removeItem('apu_reservas');
   },
 };
 

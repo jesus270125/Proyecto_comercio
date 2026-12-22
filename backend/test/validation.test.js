@@ -40,3 +40,14 @@ test('las experiencias rechazan etiquetas HTML al crear o editar, incluso en lis
   assert.equal(run(validateResource('experience', true), { itinerary: [{ day: 1, title: 'Ruta', description: '<img src=x>' }] }).status, 400);
   assert.equal(run(validateResource('experience', true), { description: 'Grupos de 2 < 5 personas' }).nextCalled, true);
 });
+
+test('los demás recursos rechazan contenido HTML y direcciones de imagen peligrosas', () => {
+  for (const type of ['destination', 'accommodation', 'experience']) {
+    assert.equal(run(validateResource(type, true), { description: '<img src=x onerror=alert(1)>' }).status, 400);
+    for (const url of ['javascript:alert(1)', 'data:text/html,test', '//example.com/a', 'https://user:pass@example.com/a']) {
+      assert.equal(run(validateResource(type, true), { image: url }).status, 400);
+    }
+    assert.equal(run(validateResource(type, true), { image: 'https://example.com/image.webp' }).nextCalled, true);
+  }
+  assert.equal(run(validateResource('accommodation', true), { gallery: ['javascript:alert(1)'] }).status, 400);
+});

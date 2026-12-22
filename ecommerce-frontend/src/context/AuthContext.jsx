@@ -3,19 +3,14 @@ import { authService } from '../services/api';
 import { AuthContext } from './authStore';
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('apu_user');
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(null);
 
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('apu_token')));
 
   // Al montar, verificar si el token sigue siendo válido con /auth/me
   useEffect(() => {
+    localStorage.removeItem('apu_user');
+    localStorage.removeItem('apu_reservas');
     const token = localStorage.getItem('apu_token');
     if (!token) {
       return;
@@ -26,7 +21,6 @@ export function AuthProvider({ children }) {
       .then((res) => {
         if (res.user) {
           setUser(res.user);
-          localStorage.setItem('apu_user', JSON.stringify(res.user));
         }
       })
       .catch(() => {
@@ -44,7 +38,6 @@ export function AuthProvider({ children }) {
       const res = await authService.login(email, password);
       if (res.user) {
         setUser(res.user);
-        localStorage.setItem('apu_user', JSON.stringify(res.user));
         return { ok: true, user: res.user };
       }
       return { ok: false, error: 'No se recibió usuario válido.' };

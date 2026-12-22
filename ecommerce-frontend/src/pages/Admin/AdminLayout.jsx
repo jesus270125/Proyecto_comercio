@@ -72,7 +72,7 @@ import { adminService } from '../../services/api';
 
 /* ─── Protected Admin Layout ─────────────────────── */
 export default function AdminLayout() {
-  const { user, isAdmin, logout } = useAuth();
+  const { user, isAdmin, loading, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -82,6 +82,7 @@ export default function AdminLayout() {
   const [accs, setAccs] = useState(accommodations);
 
   useEffect(() => {
+    if (loading) return;
     if (!user || !isAdmin) {
       navigate('/', { replace: true });
       return;
@@ -98,9 +99,7 @@ export default function AdminLayout() {
       if (resRes.status === 'fulfilled' && resRes.value.data) {
         setReservas(resRes.value.data);
       } else {
-        try {
-          setReservas(JSON.parse(localStorage.getItem('apu_reservas') || '[]'));
-        } catch { /* ignore */ }
+        setReservas([]);
       }
 
       if (destRes.status === 'fulfilled' && destRes.value.data) {
@@ -130,9 +129,9 @@ export default function AdminLayout() {
     });
 
     return () => { isMounted = false; };
-  }, [user, isAdmin, navigate]);
+  }, [user, isAdmin, loading, navigate]);
 
-  if (!user || !isAdmin) return null;
+  if (loading || !user || !isAdmin) return null;
 
   const handleLogout = () => {
     logout();

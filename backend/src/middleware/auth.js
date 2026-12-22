@@ -2,24 +2,43 @@
 // Middleware de autenticación y autorización JWT
 
 const jwt = require('jsonwebtoken');
+const prisma = require('../config/database');
+
+async function resolveUser(header) {
+  const token = typeof header === 'string' && /^Bearer (\S+)$/i.exec(header)?.[1];
+  if (!token) return null;
+  let payload;
+  try {
+    payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch {
+    return null;
+  }
+  if (!Number.isInteger(payload?.id) || payload.id < 1 || payload.id > 2147483647 ||
+      !Number.isFinite(payload.exp) || !['ADMIN', 'USER'].includes(payload.role)) return null;
+
+  const user = await prisma.user.findUnique({
+    where: { id: payload.id },
+    select: { id: true, email: true, role: true, activo: true },
+  });
+  if (!user?.activo || user.role !== payload.role) return null;
+  return { id: user.id, email: user.email, role: user.role };
+}
 
 /**
  * Verifica el token JWT del header Authorization: Bearer <token>
  * Adjunta el payload decodificado en req.user
  */
-function authenticate(req, res, next) {
-  const header = req.headers['authorization'];
-  if (!header || !header.startsWith('Bearer ')) {
+async function authenticate(req, res, next) {
+  if (!req.headers.authorization) {
     return res.status(401).json({ error: 'Token de autenticación requerido.' });
   }
 
-  const token = header.split(' ')[1];
   try {
-    const payload = jwt.verify(token, process.env.JWT_SECRET);
-    req.user = payload; // { id, email, role }
+    req.user = await resolveUser(req.headers.authorization);
+    if (!req.user) return res.status(401).json({ error: 'Token inválido o expirado.' });
     next();
   } catch (err) {
-    return res.status(401).json({ error: 'Token inválido o expirado.' });
+    next(err);
   }
 }
 
@@ -38,17 +57,13 @@ function requireAdmin(req, res, next) {
  * Middleware opcional — no bloquea si no hay token,
  * pero si hay token válido adjunta req.user
  */
-function optionalAuth(req, res, next) {
-  const header = req.headers['authorization'];
-  if (header && header.startsWith('Bearer ')) {
-    const token = header.split(' ')[1];
-    try {
-      req.user = jwt.verify(token, process.env.JWT_SECRET);
-    } catch {
-      // token inválido, continúa como invitado
-    }
+async function optionalAuth(req, res, next) {
+  try {
+    req.user = await resolveUser(req.headers.authorization);
+    next();
+  } catch (err) {
+    next(err);
   }
-  next();
 }
 
 module.exports = { authenticate, requireAdmin, optionalAuth };

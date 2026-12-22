@@ -12,7 +12,7 @@ const mercadoPagoLive = require('../services/mercadoPagoLive');
 
 /** Genera un código único tipo APU-XXXXXXXX */
 function generateCode() {
-  return 'APU-' + Math.random().toString(36).substr(2, 8).toUpperCase();
+  return 'APU-' + crypto.randomInt(36 ** 8).toString(36).padStart(8, '0').toUpperCase();
 }
 
 /** Calcula número de noches entre dos fechas */
@@ -198,7 +198,7 @@ async function adminList(req, res, next) {
   try {
     const { estado, q } = req.query;
     const where = {};
-    if (estado && estado !== 'todas') where.estado = estado.toUpperCase();
+    if (estado && estado.toUpperCase() !== 'TODAS') where.estado = estado.toUpperCase();
     if (q) {
       where.OR = [
         { guestNombre: { contains: q } },

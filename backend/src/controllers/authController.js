@@ -2,12 +2,13 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/database');
+const dummyPasswordHash = bcrypt.hashSync('dummy-account-password', 12);
 
 function signToken(user) {
   return jwt.sign(
     { id: user.id, email: user.email, role: user.role },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    { algorithm: 'HS256', expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
   );
 }
 
@@ -17,13 +18,9 @@ async function login(req, res, next) {
     const { email, password } = req.body;
 
     const user = await prisma.user.findUnique({ where: { email } });
-    // Mensaje genérico para no revelar si el email existe
-    if (!user || !user.activo) {
-      return res.status(401).json({ error: 'Credenciales incorrectas.' });
-    }
-
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
+    // Mantener el costo de verificación incluso cuando la cuenta no existe.
+    const valid = await bcrypt.compare(password, user?.passwordHash || dummyPasswordHash);
+    if (!user?.activo || !valid) {
       return res.status(401).json({ error: 'Credenciales incorrectas.' });
     }
 

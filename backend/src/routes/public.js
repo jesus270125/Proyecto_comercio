@@ -6,23 +6,33 @@ const exp   = require('../controllers/experiencesController');
 const acc   = require('../controllers/accommodationsController');
 const res_  = require('../controllers/reservationsController');
 const { optionalAuth } = require('../middleware/auth');
-const { validateReservation } = require('../middleware/validate');
+const { validateReservation, validateQuery, validateSlug, searchText, catalogFilter, featuredFilter } = require('../middleware/validate');
+const { rateLimit } = require('express-rate-limit');
 const payments = require('../services/culqiTestPayments');
 const { getCulqiTestConfig } = require('../services/culqiConfig');
 const izipay = require('../services/izipaySandbox');
 const mercadoPago = require('../services/mercadoPagoTest');
 const mercadoPagoLive = require('../services/mercadoPagoLive');
 
+const reservationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiadas solicitudes de reserva. Intenta más tarde.' },
+});
+router.param('slug', validateSlug);
+
 // Destinos
 router.get('/destinations',       dest.list);
 router.get('/destinations/:slug', dest.detail);
 
 // Experiencias
-router.get('/experiences',        exp.list);
+router.get('/experiences', validateQuery({ category: catalogFilter, featured: featuredFilter, q: searchText }), exp.list);
 router.get('/experiences/:slug',  exp.detail);
 
 // Hospedajes
-router.get('/accommodations',        acc.list);
+router.get('/accommodations', validateQuery({ type: catalogFilter, featured: featuredFilter, q: searchText }), acc.list);
 router.get('/accommodations/:slug',  acc.detail);
 
 // Reservas (invitados pueden reservar)
@@ -66,6 +76,6 @@ router.get('/payment-test', (req, res) => {
 });
 router.get('/payment-test/status', payments.getStatus);
 router.post('/payment-test/webhook', payments.webhook);
-router.post('/reservations', optionalAuth, validateReservation, res_.create);
+router.post('/reservations', reservationLimiter, optionalAuth, validateReservation, res_.create);
 
 module.exports = router;

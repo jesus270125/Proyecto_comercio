@@ -144,7 +144,6 @@ export default function AdminReservas({ reservas, setReservas }) {
       await adminService.updateReservationStatus(id, estado);
       const withEstado = items => items.map(r => r.id === id ? { ...r, estado } : r);
       setReservas(withEstado);
-      localStorage.setItem('apu_reservas', JSON.stringify(withEstado(reservas)));
     } catch (err) {
       alert('Error al actualizar estado en el servidor: ' + err.message);
     }
@@ -156,7 +155,6 @@ export default function AdminReservas({ reservas, setReservas }) {
       await adminService.deleteReservation(id);
       const withoutReserva = items => items.filter(r => r.id !== id);
       setReservas(withoutReserva);
-      localStorage.setItem('apu_reservas', JSON.stringify(withoutReserva(reservas)));
       setSelectedId(current => current === id ? null : current);
     } catch (err) {
       alert('Error al eliminar reserva en el servidor: ' + err.message);

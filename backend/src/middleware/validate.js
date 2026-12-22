@@ -12,12 +12,12 @@ function createError(status, message) {
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const text = (value, max = 1000) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 const optionalText = (value, max) => value === undefined || value === null || value === '' || text(value, max);
-const integer = value => (typeof value === 'number' || typeof value === 'string' && /^\d+$/.test(value)) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+const integer = value => (typeof value === 'number' || typeof value === 'string' && /^\d+$/.test(value)) && Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 2147483647;
 const priceIsValid = value => (typeof value === 'number' || typeof value === 'string' && /^\d+(\.\d{1,2})?$/.test(value)) && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= 99999999.99 && Math.abs(Number(value) * 100 - Math.round(Number(value) * 100)) < 1e-7;
 const stringArray = value => Array.isArray(value) && value.length <= 100 && value.every(item => text(item, 500));
 const bodyObject = value => value && typeof value === 'object' && !Array.isArray(value) && !Buffer.isBuffer(value);
 const containsMarkup = value => {
-  if (typeof value === 'string') return /<\s*\/?\s*[a-zA-Z][^>]*>|<\s*!\s*(?:--|doctype)/i.test(value);
+  if (typeof value === 'string') return /<\s*\/?[a-zA-Z][^<>]*>|<\s*!\s*(?:--|doctype)/i.test(value);
   if (Array.isArray(value)) return value.some(containsMarkup);
   if (bodyObject(value)) return Object.values(value).some(containsMarkup);
   return false;
@@ -27,6 +27,56 @@ const validDate = value => {
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
+
+// Impide estructuras de datos anidadas abusivas y claves de contaminación de prototipos.
+function validateBodyStructure(req, res, next) {
+  const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
+  const stack = [[req.body, 0]];
+  while (stack.length) {
+    const [value, depth] = stack.pop();
+    if (!value || typeof value !== 'object' || Buffer.isBuffer(value)) continue;
+    if (depth > 32) return res.status(400).json({ error: 'Estructura de datos inválida.' });
+    for (const [key, child] of Object.entries(value)) {
+      if (forbidden.has(key)) return res.status(400).json({ error: 'Campo no permitido.' });
+      if (child && typeof child === 'object') stack.push([child, depth + 1]);
+    }
+  }
+  next();
+}
+
+function validateQuery(fields) {
+  return (req, res, next) => {
+    for (const [key, value] of Object.entries(req.query)) {
+      if (!Object.hasOwn(fields, key) || typeof value !== 'string' || !fields[key](value)) {
+        return res.status(400).json({ error: 'Parámetros de búsqueda inválidos.' });
+      }
+    }
+    next();
+  };
+}
+
+const searchText = value => value.length <= 200 && !/[\x00-\x1f\x7f]/.test(value);
+const catalogFilter = value => searchText(value) && value.length <= 80;
+const featuredFilter = value => ['true', 'false'].includes(value);
+const reservationState = value => ['TODAS', 'PENDIENTE', 'CONFIRMADA', 'CANCELADA', 'COMPLETADA'].includes(value.toUpperCase());
+
+function validateSlug(req, res, next, slug) {
+  if (slug.length > 200 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return res.status(400).json({ error: 'Identificador inválido.' });
+  }
+  next();
+}
+
+function imageUrl(value) {
+  if (typeof value !== 'string' || /[\x00-\x20\x7f\\]/.test(value)) return false;
+  if (/^\/(?:images|uploads)\/[a-z0-9_./%-]+$/i.test(value)) return !value.split('/').includes('..');
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 
 function validateLogin(req, res, next) {
   if (!bodyObject(req.body) || !text(req.body.email, 255) || !emailPattern.test(req.body.email) || !text(req.body.password, 1024)) {
@@ -48,6 +98,7 @@ function validateReservation(req, res, next) {
   if (!text(guestEmail, 255) || !emailPattern.test(guestEmail)) errors.push('Email de contacto inválido.');
   if (!text(guestTelefono, 30)) errors.push('Teléfono inválido.');
   if (!optionalText(observaciones, 65535)) errors.push('Observaciones inválidas.');
+  if ([guestNombre, guestApellido, guestEmail, guestTelefono, observaciones].some(value => typeof value === 'string' && containsMarkup(value))) errors.push('Los datos de contacto no pueden contener etiquetas HTML.');
   if (!['EXPERIENCIA', 'HOSPEDAJE'].includes(tipo)) errors.push('Tipo de reserva inválido.');
   if (tipo === 'EXPERIENCIA' && (!integer(experienceId) || accommodationId != null)) errors.push('Selecciona solo una experiencia válida.');
   if (tipo === 'HOSPEDAJE' && (!integer(accommodationId) || experienceId != null)) errors.push('Selecciona solo un hospedaje válido.');
@@ -83,7 +134,7 @@ function validateResource(type, partial = false) {
     const schema = schemas[type];
     const allowed = new Set([...Object.keys(schema.strings), ...schema.arrays, ...schema.extra, ...(type === 'destination' ? [] : ['price'])]);
     const errors = [];
-    if (type === 'experience' && containsMarkup(req.body)) errors.push('La experiencia no puede contener etiquetas HTML ni código.');
+    if (containsMarkup(req.body)) errors.push('Los datos no pueden contener etiquetas HTML ni código.');
     for (const key of Object.keys(req.body)) if (!allowed.has(key)) errors.push(`Campo no permitido: ${key}.`);
     for (const key of schema.required) if (!partial && req.body[key] === undefined) errors.push(`Falta ${key}.`);
     for (const [key, max] of Object.entries(schema.strings)) {
@@ -92,6 +143,8 @@ function validateResource(type, partial = false) {
     }
     if (req.body.nombre !== undefined && text(req.body.nombre) && !slugify(req.body.nombre)) errors.push('El nombre debe contener letras o números.');
     if (req.body.price !== undefined && !priceIsValid(req.body.price)) errors.push('Precio inválido.');
+    if (req.body.image !== undefined && !imageUrl(req.body.image)) errors.push('La imagen debe tener una dirección HTTPS o una ruta local de imágenes.');
+    if (Array.isArray(req.body.gallery) && !req.body.gallery.every(imageUrl)) errors.push('La galería contiene direcciones de imagen inválidas.');
     for (const key of schema.arrays) if (req.body[key] != null && !stringArray(req.body[key])) errors.push(`${key} debe ser una lista de textos.`);
     for (const key of ['capacity', 'rooms', 'destinationId']) if (req.body[key] != null && req.body[key] !== '' && !integer(req.body[key])) errors.push(`${key} debe ser un entero positivo.`);
     for (const key of ['featured', 'publicado']) if (req.body[key] !== undefined && typeof req.body[key] !== 'boolean') errors.push(`${key} debe ser verdadero o falso.`);
@@ -102,4 +155,4 @@ function validateResource(type, partial = false) {
   };
 }
 
-module.exports = { slugify, createError, validateLogin, validateReservation, validateResource };
+module.exports = { slugify, createError, validateLogin, validateReservation, validateResource, validateBodyStructure, validateQuery, validateSlug, searchText, catalogFilter, featuredFilter, reservationState };
