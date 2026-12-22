@@ -27,21 +27,27 @@ export default function Home() {
   const [featuredAccommodations, setFeaturedAccommodations] = useState([]);
 
   useEffect(() => {
-    experiencesService.getAll({ featured: 'true' })
-      .then(res => {
-        if (res?.data && res.data.length > 0) {
-          setFeaturedExperiences(res.data.slice(0, 4));
-        }
-      })
-      .catch(() => {});
-
-    accommodationsService.getAll({ featured: 'true' })
-      .then(res => {
-        if (res?.data && res.data.length > 0) {
-          setFeaturedAccommodations(res.data.slice(0, 3));
-        }
-      })
-      .catch(() => {});
+    let active = true;
+    const sections = new Map([
+      ['home__experiences', () => experiencesService.getAll({ featured: 'true' }).then(res => {
+        if (active) setFeaturedExperiences((res.data || []).slice(0, 4));
+      })],
+      ['home__accommodations', () => accommodationsService.getAll({ featured: 'true' }).then(res => {
+        if (active) setFeaturedAccommodations((res.data || []).slice(0, 3));
+      })],
+    ]);
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        sections.get([...sections.keys()].find(name => entry.target.classList.contains(name)))?.().catch(() => {});
+      }
+    });
+    for (const className of sections.keys()) {
+      const element = document.querySelector(`.${className}`);
+      if (element) observer.observe(element);
+    }
+    return () => { active = false; observer.disconnect(); };
   }, []);
 
   return (
