@@ -190,13 +190,17 @@ async function verifySeller(settings = config()) {
   return true;
 }
 
-async function reconcile(payment) {
-  if (!payment.providerId) return payment;
+async function fetchOrder(payment) {
   const settings = config();
   if (!settings) throw fail('No se puede consultar Mercado Pago.', 503);
-  const order = await ordersClient(settings.token).get({ id: payment.providerId })
+  return ordersClient(settings.token).get({ id: payment.providerId })
     .catch(() => { throw fail('No se pudo consultar el estado de Mercado Pago.'); });
-  const status = verifyOrder(order, payment, settings);
+}
+
+async function reconcile(payment, order) {
+  if (!payment.providerId) return payment;
+  if (!order) order = await fetchOrder(payment);
+  const status = verifyOrder(order, payment, config());
   // Una respuesta atrasada nunca vuelve pendiente un pago ya acreditado o cerrado.
   if (status !== payment.status && !(pending.has(status) && !pending.has(payment.status)) &&
       !(reversed.has(payment.status) && status === 'PAGADA')) {
@@ -291,8 +295,22 @@ async function adminAction(req, res, next) {
     });
     if (!payment) return res.sendStatus(404);
     const action = req.params.action;
+    if (action === 'refresh') {
+      const order = payment.providerId ? await fetchOrder(payment) : null;
+      const latest = await reconcile(payment, order);
+      const diagnostic = order && {
+        orderId: order.id,
+        status: order.status,
+        statusDetail: order.status_detail,
+        payments: (order.transactions?.payments || []).map(transaction => ({
+          method: transaction.payment_method?.id,
+          status: transaction.status,
+          statusDetail: transaction.status_detail,
+        })),
+      };
+      return res.set('Cache-Control', 'no-store').json({ data: { ...publicPayment(latest), diagnostic } });
+    }
     const latest = await reconcile(payment);
-    if (action === 'refresh') return res.json({ data: publicPayment(latest) });
     if (!['cancel', 'refund'].includes(action) || req.body?.confirm !== true) return res.sendStatus(400);
     if (!latest.providerId || (action === 'cancel' ? latest.status !== 'PENDIENTE' : latest.status !== 'PAGADA')) {
       return res.status(409).json({ error: 'El estado actual del pago no permite esta operación.' });

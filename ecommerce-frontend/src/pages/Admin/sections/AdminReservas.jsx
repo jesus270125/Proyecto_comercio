@@ -437,6 +437,17 @@ function ReservaDetalle({ reservation, onClose, onUpdateEstado, onPaymentChange 
           {mercadoPago && (
             <div>
               {paymentError && <p role="alert">{paymentError}</p>}
+              {mercadoPago.diagnostic && (
+                <div>
+                  <p>Orden {mercadoPago.diagnostic.orderId}</p>
+                  <p>Estado informado por Mercado Pago: {mercadoPago.diagnostic.status} {mercadoPago.diagnostic.statusDetail && `· ${mercadoPago.diagnostic.statusDetail}`}</p>
+                  {mercadoPago.diagnostic.payments.length ? (
+                    <ul>{mercadoPago.diagnostic.payments.map((payment, index) => (
+                      <li key={index}>{payment.method || 'Medio de pago'} · {payment.status} {payment.statusDetail && `· ${payment.statusDetail}`}</li>
+                    ))}</ul>
+                  ) : <p>Mercado Pago no registró transacciones en esta orden.</p>}
+                </div>
+              )}
               <div className="admin-reservation-dialog__actions">
                 <button type="button" className="btn btn-outline btn-sm" disabled={paymentAction} onClick={() => updatePayment('refresh')}>Consultar pago</button>
                 {mercadoPago.status === 'PENDIENTE' && <button type="button" className="btn btn-outline btn-sm" disabled={paymentAction} onClick={() => updatePayment('cancel')}>Cancelar enlace</button>}

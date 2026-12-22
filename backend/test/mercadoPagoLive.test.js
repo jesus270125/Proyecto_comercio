@@ -49,6 +49,7 @@ function mockModel(t, methods) {
 function response() {
   return {
     code: 200,
+    set() { return this; },
     sendStatus(code) { this.code = code; return this; },
     status(code) { this.code = code; return this; },
     json(body) { this.body = body; return this; },
@@ -182,6 +183,12 @@ test('administración solo cancela órdenes pendientes o reembolsa pagos acredit
     await live.adminAction({ params: { id: '1', action }, body: { confirm } }, res, err => { throw err; });
     return res;
   };
+  remoteOrder = { ...created, transactions: { payments: [{ payment_method: { id: 'yape', token: 'private' }, status: 'failed', status_detail: 'processing_error' }] } };
+  assert.deepEqual((await run('refresh', false)).body.data.diagnostic, {
+    orderId, status: 'created', statusDetail: undefined,
+    payments: [{ method: 'yape', status: 'failed', statusDetail: 'processing_error' }],
+  });
+  remoteOrder = { ...created };
   assert.equal((await run('refund', true)).code, 409);
   assert.equal((await run('cancel', false)).code, 400);
   assert.equal((await run('cancel', true)).body.data.status, 'CANCELADA');
