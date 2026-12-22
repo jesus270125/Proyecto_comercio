@@ -1,8 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { experiences } from '../../data/experiences';
-import { accommodations } from '../../data/accommodations';
-import { experiencesService } from '../../services/api';
+import { experiencesService, accommodationsService } from '../../services/api';
+import { photoCaption } from '../../data/photoCaptions';
 import AccommodationCard from '../../components/AccommodationCard/AccommodationCard';
 import './ExperienceDetail.css';
 
@@ -23,15 +22,16 @@ export default function ExperienceDetail() {
   const navigate = useNavigate();
   const [result, setResult] = useState(null);
   const [activeImg, setActiveImg] = useState(0);
+  const [nearbyStays, setNearbyStays] = useState([]);
 
   useEffect(() => {
     let active = true;
-    const fallback = experiences.find(e => e.slug === slug);
     experiencesService.getBySlug(slug)
       .then(res => {
-        if (active) setResult({ slug, value: res?.data ? { ...fallback, ...res.data } : fallback });
+        if (active) setResult({ slug, value: res?.data });
       })
-      .catch(() => { if (active) setResult({ slug, value: fallback }); });
+      .catch(err => { if (active) setResult({ slug, error: err.status !== 404 }); });
+    accommodationsService.getAll().then(res => { if (active) setNearbyStays(res.data || []); }).catch(() => {});
     return () => { active = false; };
   }, [slug]);
 
@@ -40,8 +40,8 @@ export default function ExperienceDetail() {
   if (!experience) {
     return (
       <div className="detail-not-found container">
-        <h2>Experiencia no encontrada</h2>
-        <p>La experiencia que buscas no existe.</p>
+        <h2>{result.error ? 'Catálogo temporalmente no disponible' : 'Experiencia no encontrada'}</h2>
+        <p>{result.error ? 'Inténtalo de nuevo en unos momentos.' : 'La experiencia que buscas no existe.'}</p>
         <button className="btn btn-primary mt-6" onClick={() => navigate('/experiencias')}>
           Ver experiencias
         </button>
@@ -49,8 +49,10 @@ export default function ExperienceDetail() {
     );
   }
 
-  const relatedAcc = accommodations.filter(a => experience.relatedAccommodations?.includes(a.id)).slice(0, 3);
+  const relatedAcc = nearbyStays.filter(a => a.location === experience.location || (experience.destinationId && a.destinationId === experience.destinationId)).slice(0, 3);
   const gallery = [...new Set([experience.image, ...(Array.isArray(experience.gallery) ? experience.gallery : [])].filter(Boolean))];
+  const currentImage = gallery[activeImg] || gallery[0];
+  const caption = photoCaption(currentImage);
   const includes = Array.isArray(experience.includes) ? experience.includes : [];
   const excludes = Array.isArray(experience.excludes) ? experience.excludes : [];
 
@@ -60,8 +62,8 @@ export default function ExperienceDetail() {
       <section className="exp-detail__gallery" aria-label="Galería de imágenes">
         <div className="exp-detail__gallery-main">
           <img
-            src={gallery[activeImg] || gallery[0]}
-            alt={`${experience.name} - imagen ${activeImg + 1}`}
+            src={currentImage}
+            alt={caption || `${experience.name} - imagen ${activeImg + 1}`}
             className="exp-detail__gallery-img"
           />
           <button
@@ -75,6 +77,7 @@ export default function ExperienceDetail() {
             Volver
           </button>
         </div>
+        {caption && <p className="container" style={{ paddingTop: '0.5rem', fontSize: '0.85rem' }}>{caption} · <a href="/images/apurimac/creditos.html">Créditos fotográficos</a></p>}
         {gallery.length > 1 && (
           <div className="exp-detail__gallery-thumbs">
             {gallery.map((img, i) => (

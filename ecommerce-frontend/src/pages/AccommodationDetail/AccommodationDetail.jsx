@@ -1,8 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { accommodations } from '../../data/accommodations';
-import { experiences } from '../../data/experiences';
-import { accommodationsService } from '../../services/api';
+import { accommodationsService, experiencesService } from '../../services/api';
 import ExperienceCard from '../../components/ExperienceCard/ExperienceCard';
 import './AccommodationDetail.css';
 
@@ -33,15 +31,16 @@ export default function AccommodationDetail() {
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [guests, setGuests] = useState(1);
+  const [nearbyExperiences, setNearbyExperiences] = useState([]);
 
   useEffect(() => {
     let active = true;
-    const fallback = accommodations.find(a => a.slug === slug);
     accommodationsService.getBySlug(slug)
       .then(res => {
-        if (active) setResult({ slug, value: res?.data ? { ...fallback, ...res.data } : fallback });
+        if (active) setResult({ slug, value: res?.data });
       })
-      .catch(() => { if (active) setResult({ slug, value: fallback }); });
+      .catch(err => { if (active) setResult({ slug, error: err.status !== 404 }); });
+    experiencesService.getAll().then(res => { if (active) setNearbyExperiences(res.data || []); }).catch(() => {});
     return () => { active = false; };
   }, [slug]);
 
@@ -50,8 +49,8 @@ export default function AccommodationDetail() {
   if (!accommodation) {
     return (
       <div className="detail-not-found container">
-        <h2>Hospedaje no encontrado</h2>
-        <p>El hospedaje que buscas no existe.</p>
+        <h2>{result.error ? 'Catálogo temporalmente no disponible' : 'Hospedaje no encontrado'}</h2>
+        <p>{result.error ? 'Inténtalo de nuevo en unos momentos.' : 'El hospedaje que buscas no existe.'}</p>
         <button className="btn btn-primary mt-6" onClick={() => navigate('/hospedajes')}>
           Ver hospedajes
         </button>
@@ -59,7 +58,7 @@ export default function AccommodationDetail() {
     );
   }
 
-  const nearExp = experiences.filter(e => accommodation.nearExperiences?.includes(e.id)).slice(0, 2);
+  const nearExp = nearbyExperiences.filter(e => e.location === accommodation.location || (accommodation.destinationId && e.destinationId === accommodation.destinationId)).slice(0, 2);
   const gallery = [...new Set([accommodation.image, ...(Array.isArray(accommodation.gallery) ? accommodation.gallery : [])].filter(Boolean))];
   const amenities = Array.isArray(accommodation.amenities) ? accommodation.amenities : [];
 
@@ -92,6 +91,7 @@ export default function AccommodationDetail() {
             src={gallery[activeImg] || gallery[0]}
             alt={`${accommodation.name} - foto ${activeImg + 1}`}
             className="acc-detail__gallery-img"
+            referrerPolicy="no-referrer"
           />
           <button
             className="exp-detail__gallery-back"
@@ -113,11 +113,12 @@ export default function AccommodationDetail() {
                 onClick={() => setActiveImg(i)}
                 aria-label={`Ver foto ${i + 1}`}
               >
-                <img src={img} alt="" loading="lazy" />
+                <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" />
               </button>
             ))}
           </div>
         )}
+        {accommodation.sourceUrl && <p className="container" style={{ paddingTop: '0.5rem', fontSize: '0.85rem' }}>Fotografías del establecimiento · <a href={accommodation.sourceUrl} target="_blank" rel="noopener noreferrer">Ver la fuente</a></p>}
       </section>
 
       <div className="container acc-detail__layout">
@@ -141,22 +142,22 @@ export default function AccommodationDetail() {
               <div className="exp-detail__stat">
                 {Number(accommodation.rating) > 0 && Number(accommodation.reviews) > 0 ? <><StarRating rating={accommodation.rating} /><span><strong>{accommodation.rating}</strong> ({accommodation.reviews} reseñas de ejemplo)</span></> : <span>Sin valoraciones</span>}
               </div>
-              <span className="exp-detail__stat-div" />
+              {accommodation.rooms > 0 && <><span className="exp-detail__stat-div" />
               <div className="exp-detail__stat">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
                   <polyline points="9 22 9 12 15 12 15 22"/>
                 </svg>
                 <span>{accommodation.rooms} habitaciones</span>
-              </div>
-              <span className="exp-detail__stat-div" />
+              </div></>}
+              {accommodation.capacity > 0 && <><span className="exp-detail__stat-div" />
               <div className="exp-detail__stat">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                   <circle cx="9" cy="7" r="4"/>
                 </svg>
                 <span>Hasta {accommodation.capacity} personas</span>
-              </div>
+              </div></>}
             </div>
           </header>
 
@@ -195,6 +196,17 @@ export default function AccommodationDetail() {
         {/* Booking sidebar */}
         <aside className="exp-detail__sidebar" aria-label="Panel de reserva">
           <div className="exp-detail__booking-card">
+            {accommodation.bookingUrl ? <>
+              <div className="exp-detail__price-display">
+                <span className="exp-detail__price-from">Desde</span>
+                <span className="exp-detail__price-val">S/ {accommodation.price}</span>
+                <span className="exp-detail__price-unit">{accommodation.priceUnit}</span>
+              </div>
+              <a href={accommodation.bookingUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-lg w-full">
+                Consultar y reservar
+              </a>
+              <p className="exp-detail__booking-note">Consulta la disponibilidad y tarifa para tus fechas directamente con el hospedaje. <a href={accommodation.priceSource} target="_blank" rel="noopener noreferrer">Fuente de la tarifa</a>.</p>
+            </> : <>
             <div className="exp-detail__price-display">
               <span className="exp-detail__price-from">Por persona / noche</span>
               <span className="exp-detail__price-val">S/ {accommodation.price}</span>
@@ -264,6 +276,7 @@ export default function AccommodationDetail() {
             <p className="exp-detail__booking-note">
               Solicitud de prueba sin pago real. El precio es por persona y por noche.
             </p>
+            </>}
           </div>
         </aside>
       </div>

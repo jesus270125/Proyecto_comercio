@@ -79,6 +79,7 @@ export default function Footer() {
             <li><a href="#">Políticas de reserva</a></li>
             <li><a href="#">Preguntas frecuentes</a></li>
             <li><a href="#">Contacto</a></li>
+            <li><a href="/images/apurimac/creditos.html">Créditos fotográficos</a></li>
           </ul>
         </div>
       </div>

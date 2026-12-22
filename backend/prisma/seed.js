@@ -5,6 +5,7 @@
 require('dotenv').config();
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const { migrateVerifiedCatalog } = require('../src/services/verifiedCatalog');
 
 const prisma = new PrismaClient();
 
@@ -344,6 +345,7 @@ async function main() {
     });
   }
   console.log(`✅ ${hospedajes.length} hospedajes creados/verificados`);
+  await migrateVerifiedCatalog(prisma, true);
 
   if (catalogOnly) {
     console.log('✨ Catálogo de demostración preparado.');

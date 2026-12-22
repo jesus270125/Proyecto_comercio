@@ -4,6 +4,7 @@ require('dotenv').config();
 const app    = require('./app');
 const prisma = require('./config/database');
 const { migratePaymentTable, verifySeller } = require('./services/mercadoPagoLive');
+const { migrateVerifiedCatalog } = require('./services/verifiedCatalog');
 
 const PORT = process.env.PORT || 4000;
 
@@ -26,6 +27,14 @@ async function main() {
     console.log('✅ Conectado a MySQL correctamente');
   } catch (err) {
     console.error('❌ Error al conectar con MySQL:', err.message);
+    process.exit(1);
+  }
+
+  try {
+    const result = await migrateVerifiedCatalog(prisma);
+    console.log('Catálogo revisado:', result);
+  } catch (err) {
+    console.error('No se pudo actualizar el catálogo:', err.code || err.name);
     process.exit(1);
   }
 

@@ -68,6 +68,10 @@ export default function Booking() {
     const service = tipo === 'hospedaje' ? accommodationsService : experiencesService;
     service.getAll().then(res => {
       const item = res.data?.find(entry => String(entry.id) === itemId);
+      if (item?.bookingUrl) {
+        if (active) setItemResult({ key: itemKey, error: 'Consulta y reserva directamente con el hospedaje desde su ficha.' });
+        return;
+      }
       if (active) setItemResult({ key: itemKey, item, error: item ? '' : 'Este servicio ya no está disponible.' });
     }).catch(() => { if (active) setItemResult({ key: itemKey, error: 'No se pudo consultar el precio. Inténtalo de nuevo.' }); });
     return () => { active = false; };

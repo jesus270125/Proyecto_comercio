@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
-import { accommodations, accommodationTypes } from '../../data/accommodations';
+import { accommodationTypes } from '../../data/accommodations';
 import { accommodationsService } from '../../services/api';
 import AccommodationCard from '../../components/AccommodationCard/AccommodationCard';
 import './Accommodations.css';
 
-const HERO_IMG = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=1400&q=80';
+const HERO_IMG = '/images/apurimac/abancay.webp';
 
 const locations = [
   { id: 'all', label: 'Todos' },
@@ -15,7 +15,8 @@ const locations = [
 ];
 
 export default function Accommodations() {
-  const [accList, setAccList] = useState(accommodations);
+  const [accList, setAccList] = useState([]);
+  const [catalogStatus, setCatalogStatus] = useState('loading');
   const [activeType, setActiveType] = useState('all');
   const [activeLocation, setActiveLocation] = useState('all');
   const [maxPrice, setMaxPrice] = useState(400);
@@ -24,10 +25,9 @@ export default function Accommodations() {
 
   useEffect(() => {
     accommodationsService.getAll().then(res => {
-      if (res?.data && res.data.length > 0) {
-        setAccList(res.data);
-      }
-    }).catch(() => { /* fallback */ });
+      setAccList(res.data || []);
+      setCatalogStatus('ready');
+    }).catch(() => setCatalogStatus('error'));
   }, []);
 
   const filtered = accList.filter(acc => {
@@ -48,13 +48,13 @@ export default function Accommodations() {
     <div className="accommodations-page">
       {/* Hero */}
       <section className="page-hero accommodations-hero" aria-label="Encabezado hospedajes">
-        <img src={HERO_IMG} alt="Hospedaje en Apurímac" className="page-hero-img" />
+        <img src={HERO_IMG} alt="Vista panorámica de Abancay, Apurímac" className="page-hero-img" />
         <div className="overlay" />
         <div className="container page-hero-content">
           <span className="section-label" style={{ color: 'var(--green-300)' }}>Dónde quedarte</span>
           <h1 className="accommodations-hero__title">Hospedajes en Apurímac</h1>
           <p className="accommodations-hero__sub">
-            {accommodations.length} alojamientos · Desde casas vivenciales hasta lodges y cabañas
+            Hospedajes, hoteles y alojamientos en la región
           </p>
         </div>
       </section>
@@ -184,7 +184,9 @@ export default function Accommodations() {
             </p>
           </div>
 
-          {filtered.length > 0 ? (
+          {catalogStatus !== 'ready' ? (
+            <p role="status">{catalogStatus === 'loading' ? 'Cargando hospedajes…' : 'No se pudo consultar el catálogo. Recarga la página.'}</p>
+          ) : filtered.length > 0 ? (
             <div className="accommodations-grid">
               {filtered.map((acc, i) => (
                 <div key={acc.id} className="fade-in-up" style={{ animationDelay: `${Math.min(i * 0.06, 0.4)}s` }}>

@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, NavLink, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/authStore';
-import { experiences } from '../../data/experiences';
-import { accommodations } from '../../data/accommodations';
 import AdminDashboard from './sections/AdminDashboard';
 import AdminReservas from './sections/AdminReservas';
 import AdminDestinos from './sections/AdminDestinos';
@@ -78,8 +76,8 @@ export default function AdminLayout() {
 
   const [reservas, setReservas] = useState([]);
   const [dests, setDests] = useState([]);
-  const [exps, setExps] = useState(experiences);
-  const [accs, setAccs] = useState(accommodations);
+  const [exps, setExps] = useState([]);
+  const [accs, setAccs] = useState([]);
 
   useEffect(() => {
     if (loading) return;

@@ -1,6 +1,7 @@
 // src/controllers/accommodationsController.js
 const prisma = require('../config/database');
 const { slugify } = require('../middleware/validate');
+const { stayReference } = require('../services/verifiedCatalog');
 
 // GET /api/v1/accommodations
 async function list(req, res, next) {
@@ -18,11 +19,12 @@ async function list(req, res, next) {
         id: true, nombre: true, slug: true, type: true, location: true,
         district: true, description: true, price: true, rating: true,
         reviewsCount: true, capacity: true, rooms: true, image: true,
-        amenities: true, featured: true,
+        amenities: true, featured: true, destinationId: true,
       },
     });
     const formatted = items.map(a => ({
       ...a,
+      ...stayReference(a.slug),
       name: a.nombre,
       reviews: a.reviewsCount,
       price: parseFloat(a.price),
@@ -42,6 +44,7 @@ async function detail(req, res, next) {
     if (!item) return res.status(404).json({ error: 'Hospedaje no encontrado.' });
     const formatted = {
       ...item,
+      ...stayReference(item.slug),
       name: item.nombre,
       reviews: item.reviewsCount,
       price: parseFloat(item.price),

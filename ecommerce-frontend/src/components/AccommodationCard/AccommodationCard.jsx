@@ -33,7 +33,7 @@ export default function AccommodationCard({ accommodation }) {
   return (
     <article className="acc-card card">
       <div className="card-img-wrap">
-        <img src={image} alt={name} className="card-img" loading="lazy" />
+        <img src={image} alt={name} className="card-img" loading="lazy" referrerPolicy="no-referrer" />
         <span className="acc-card__type badge badge-white">
           <IconComp size={13} strokeWidth={2} aria-hidden="true" /> {type}
         </span>
@@ -51,7 +51,8 @@ export default function AccommodationCard({ accommodation }) {
         <h3 className="acc-card__name">{name}</h3>
         <p className="acc-card__desc">{description}</p>
 
-        <div className="acc-card__info">
+        {(rooms > 0 || capacity > 0) && <div className="acc-card__info">
+          {rooms > 0 && (
           <span className="acc-card__info-item">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
@@ -59,6 +60,8 @@ export default function AccommodationCard({ accommodation }) {
             </svg>
             {rooms} habitaciones
           </span>
+          )}
+          {capacity > 0 && (
           <span className="acc-card__info-item">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -68,14 +71,15 @@ export default function AccommodationCard({ accommodation }) {
             </svg>
             {capacity} personas
           </span>
-        </div>
+          )}
+        </div>}
 
         <div className="acc-card__footer">
           <div className="acc-card__rating">
             {Number(rating) > 0 && Number(reviews) > 0 ? <><StarRating rating={rating} /><span className="acc-card__rating-num">{rating}</span><span className="acc-card__reviews">({reviews}, ejemplo)</span></> : <span className="acc-card__reviews">Sin valoraciones</span>}
           </div>
           <div className="acc-card__price">
-            <span className="acc-card__price-from">Por persona / noche</span>
+            <span className="acc-card__price-from">{accommodation.priceUnit ? 'Desde · ' + accommodation.priceUnit : 'Por persona / noche'}</span>
             <span className="acc-card__price-val">S/ {price}</span>
           </div>
         </div>

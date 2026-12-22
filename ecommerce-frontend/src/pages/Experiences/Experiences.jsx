@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { experiences, experienceCategories } from '../../data/experiences';
+import { experienceCategories } from '../../data/experiences';
 import { experiencesService } from '../../services/api';
 import ExperienceCard from '../../components/ExperienceCard/ExperienceCard';
 import './Experiences.css';
 
-const HERO_IMG = 'https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1400&q=80';
+const HERO_IMG = '/images/apurimac/canon-apurimac.webp';
 
 const durations = [
   { id: 'all', label: 'Todas' },
@@ -29,7 +29,8 @@ export default function Experiences() {
 }
 
 function ExperiencesContent({ searchParams }) {
-  const [expList, setExpList] = useState(experiences);
+  const [expList, setExpList] = useState([]);
+  const [catalogStatus, setCatalogStatus] = useState('loading');
   const [activeCat, setActiveCat] = useState(() => {
     const cat = searchParams.get('cat');
     return experienceCategories.find(c => c.id === cat || c.label === cat)?.id || 'all';
@@ -40,10 +41,9 @@ function ExperiencesContent({ searchParams }) {
 
   useEffect(() => {
     experiencesService.getAll().then(res => {
-      if (res?.data && res.data.length > 0) {
-        setExpList(res.data);
-      }
-    }).catch(() => { /* fallback */ });
+      setExpList(res.data || []);
+      setCatalogStatus('ready');
+    }).catch(() => setCatalogStatus('error'));
   }, []);
 
   const filtered = expList.filter(exp => {
@@ -69,7 +69,7 @@ function ExperiencesContent({ searchParams }) {
           <span className="section-label" style={{ color: 'var(--green-300)' }}>Apurímac, Perú</span>
           <h1 className="experiences-hero__title">Experiencias que puedes vivir</h1>
           <p className="experiences-hero__sub">
-            {expList.length} experiencias · Aventura, cultura, naturaleza y turismo vivencial
+            Aventura, cultura, naturaleza y turismo vivencial
           </p>
         </div>
       </section>
@@ -171,7 +171,9 @@ function ExperiencesContent({ searchParams }) {
             </p>
           </div>
 
-          {filtered.length > 0 ? (
+          {catalogStatus !== 'ready' ? (
+            <p role="status">{catalogStatus === 'loading' ? 'Cargando experiencias…' : 'No se pudo consultar el catálogo. Recarga la página.'}</p>
+          ) : filtered.length > 0 ? (
             <div className="experiences-grid">
               {filtered.map((exp, i) => (
                 <div key={exp.id} className="fade-in-up" style={{ animationDelay: `${Math.min(i * 0.06, 0.4)}s` }}>

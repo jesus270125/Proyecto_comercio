@@ -18,7 +18,7 @@ async function list(req, res, next) {
         id: true, nombre: true, slug: true, shortDescription: true,
         category: true, location: true, duration: true, difficulty: true,
         groupSize: true, price: true, rating: true, reviewsCount: true,
-        image: true, featured: true, tags: true,
+        image: true, featured: true, tags: true, destinationId: true,
       },
     });
     const formatted = items.map(e => ({

@@ -1,8 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Mountain, Landmark, Leaf, Users, UtensilsCrossed, Sunset } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { experiences } from '../../data/experiences';
-import { accommodations } from '../../data/accommodations';
 import { destinations } from '../../data/destinations';
 import { experiencesService, accommodationsService } from '../../services/api';
 import ExperienceCard from '../../components/ExperienceCard/ExperienceCard';
@@ -25,12 +23,8 @@ const categories = [
 
 export default function Home() {
   const navigate = useNavigate();
-  const [featuredExperiences, setFeaturedExperiences] = useState(() =>
-    experiences.filter(e => e.featured).slice(0, 4)
-  );
-  const [featuredAccommodations, setFeaturedAccommodations] = useState(() =>
-    accommodations.filter(a => a.featured).slice(0, 3)
-  );
+  const [featuredExperiences, setFeaturedExperiences] = useState([]);
+  const [featuredAccommodations, setFeaturedAccommodations] = useState([]);
 
   useEffect(() => {
     experiencesService.getAll({ featured: 'true' })

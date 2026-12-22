@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { photoCaption } from '../../data/photoCaptions';
 import './ExperienceCard.css';
 
 const categoryColors = {
@@ -31,7 +32,7 @@ export default function ExperienceCard({ experience }) {
       <div className="card-img-wrap">
         <img
           src={image}
-          alt={name}
+          alt={photoCaption(image) || name}
           className="card-img"
           loading="lazy"
         />
@@ -69,6 +70,7 @@ export default function ExperienceCard({ experience }) {
 
         <h3 className="exp-card__title">{name}</h3>
         <p className="exp-card__desc">{shortDescription}</p>
+        {image?.endsWith('/sondor.webp') && <small>{photoCaption(image)}</small>}
 
         <div className="exp-card__footer">
           <div className="exp-card__rating">

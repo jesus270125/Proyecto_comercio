@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const izipay = require('../services/izipaySandbox');
 const mercadoPago = require('../services/mercadoPagoTest');
 const mercadoPagoLive = require('../services/mercadoPagoLive');
+const { stayReference } = require('../services/verifiedCatalog');
 
 /** Genera un código único tipo APU-XXXXXXXX */
 function generateCode() {
@@ -54,9 +55,10 @@ async function create(req, res, next) {
     } else {
       const acc = await prisma.accommodation.findFirst({
         where: { id: parseInt(accommodationId), publicado: true },
-        select: { price: true, capacity: true, nombre: true },
+        select: { price: true, capacity: true, nombre: true, slug: true },
       });
       if (!acc) return res.status(404).json({ error: 'Hospedaje no encontrado o no disponible.' });
+      if (stayReference(acc.slug).bookingUrl) return res.status(409).json({ error: 'Consulta la disponibilidad y reserva directamente con el establecimiento.' });
       if (acc.capacity && p > acc.capacity)
         return res.status(400).json({ error: `El hospedaje tiene capacidad máxima de ${acc.capacity} personas.` });
       noches = calcNoches(fechaLlegada, fechaSalida);
